@@ -1,0 +1,1 @@
+{"version":3,"file":"registerRules.js","sourceRoot":"","sources":["registerRules.ts"],"names":[],"mappings":";;;AACA,2CAAoC;AACpC,kEAA+D;AAE/D,yHAAyH;AAClH,MAAM,QAAQ,GAAG,CAAC,IAAU,EAAQ,EAAE;IAC3C,IAAI,CAAC,OAAO,CAAC,QAAQ,CAAC,mBAAS,CAAC,CAAC;AACnC,CAAC,CAAC;AAFW,QAAA,QAAQ,YAEnB;AAEF,+DAA+D;AAC/D,IAAA,gBAAQ,EAAC,yBAAW,CAAC,CAAC;AAEtB,kBAAe,gBAAQ,CAAC"}
