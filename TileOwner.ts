@@ -35,10 +35,12 @@ export class TileOwner extends DataObject {
   }
 }
 
-// Every registry made, so a rule can ask who holds a tile without a game to ask (`holderOf`): a game makes one only when
-//  a plugin that gives cities territory asks for it, so in a game without territory this is empty, and asking makes
-//  nothing a save would record.
-const registries = new Set<TileOwnerRegistry>();
+// Who holds each tile and which registry holds each city's tiles, across games, so a rule can ask without a game to ask
+//  (`holderOf`, `heldBy`). Weak, so a finished game's world isn't kept, and filled only by a registry, which a game makes
+//  only when a plugin that gives cities territory asks for one: in a game without territory these stay empty, and
+//  asking makes nothing a save would record.
+const holders = new WeakMap<Tile, TileOwner>(),
+  registryOfCity = new WeakMap<City, TileOwnerRegistry>();
 
 /** Every tile held, by its tile and by its city, so asking who holds a tile is a lookup. */
 export class TileOwnerRegistry extends EntityRegistry<TileOwner> {
@@ -47,8 +49,6 @@ export class TileOwnerRegistry extends EntityRegistry<TileOwner> {
 
   constructor() {
     super(TileOwner);
-
-    registries.add(this);
   }
 
   /** `city` holds `tile`, unless another city does already. Returns whether it now does. */
@@ -85,6 +85,8 @@ export class TileOwnerRegistry extends EntityRegistry<TileOwner> {
       super.register(owner);
 
       this._byTile.set(owner.tile(), owner);
+      holders.set(owner.tile(), owner);
+      registryOfCity.set(owner.city(), this);
 
       const ofCity = this._byCity.get(owner.city()) ?? [];
 
@@ -122,6 +124,10 @@ export class TileOwnerRegistry extends EntityRegistry<TileOwner> {
 
       this._byTile.delete(owner.tile());
 
+      if (holders.get(owner.tile()) === owner) {
+        holders.delete(owner.tile());
+      }
+
       const ofCity = (this._byCity.get(owner.city()) ?? []).filter(
         (candidate) => candidate !== owner
       );
@@ -139,32 +145,17 @@ export class TileOwnerRegistry extends EntityRegistry<TileOwner> {
  * The player holding `tile`, in whichever game it is held, or `null` where it isn't: in a game without territory,
  *  always. A lookup, for the rules that ask it of every square a route crosses.
  */
-export const holderOf = (tile: Tile): Player | null => {
-  for (const registry of registries) {
-    const holder = registry.ownerOf(tile);
-
-    if (holder !== null) {
-      return holder;
-    }
-  }
-
-  return null;
-};
+export const holderOf = (tile: Tile): Player | null =>
+  holders.get(tile)?.player() ?? null;
 
 /**
  * The tiles `city` holds, or `null` in a game without territory, so a rule can fall back to the area the city works.
  *  A city in a game with territory always holds its own tile.
  */
 export const heldBy = (city: City): Tile[] | null => {
-  for (const registry of registries) {
-    const tiles = registry.tilesOf(city);
+  const tiles = registryOfCity.get(city)?.tilesOf(city) ?? [];
 
-    if (tiles.length > 0) {
-      return tiles;
-    }
-  }
-
-  return null;
+  return tiles.length > 0 ? tiles : null;
 };
 
 /** Who holds each tile, saved with the game. */
