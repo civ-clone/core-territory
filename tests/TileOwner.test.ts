@@ -104,3 +104,42 @@ describe('holderOf and heldBy', (): void => {
     expect(heldBy(city)).to.equal(null);
   });
 });
+
+describe('holderOf and heldBy, as a registry changes', (): void => {
+  it('should follow a tile released and claimed by another city, and a city released whole', (): void => {
+    const owners = new TileOwnerRegistry(),
+      [mine, yours] = [{}, {}],
+      [first, second] = [cityOf(mine), cityOf(yours)],
+      [a, b] = [tileAt(30, 0), tileAt(31, 0)];
+
+    owners.claim(a, first);
+    owners.claim(b, first);
+    owners.release(a);
+    owners.claim(a, second);
+
+    expect(holderOf(a)).to.equal(yours);
+    expect(heldBy(first)).to.deep.equal([b]);
+    expect(heldBy(second)).to.deep.equal([a]);
+
+    owners.releaseCity(first);
+
+    expect(holderOf(b)).to.equal(null);
+    expect(heldBy(first)).to.equal(null);
+    expect(holderOf(a)).to.equal(yours);
+  });
+
+  it("should answer from each game's own registry", (): void => {
+    const [one, two] = [new TileOwnerRegistry(), new TileOwnerRegistry()],
+      [mine, yours] = [{}, {}],
+      [first, second] = [cityOf(mine), cityOf(yours)],
+      [a, b] = [tileAt(40, 0), tileAt(40, 0)];
+
+    one.claim(a, first);
+    two.claim(b, second);
+
+    expect(holderOf(a)).to.equal(mine);
+    expect(holderOf(b)).to.equal(yours);
+    expect(heldBy(first)).to.deep.equal([a]);
+    expect(heldBy(second)).to.deep.equal([b]);
+  });
+});
