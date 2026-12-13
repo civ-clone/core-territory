@@ -1,4 +1,10 @@
-import { TileOwnerRegistry, heldBy, holderOf, tileOwners } from '../TileOwner';
+import {
+  TileOwner,
+  TileOwnerRegistry,
+  heldBy,
+  holderOf,
+  tileOwners,
+} from '../TileOwner';
 import City from '@civ-clone/core-city/City';
 import { Game } from '@civ-clone/core-game/Game';
 import Tile from '@civ-clone/core-world/Tile';
@@ -56,6 +62,24 @@ describe('TileOwnerRegistry', (): void => {
     expect(owners.claim(tile, first)).to.equal(true);
     expect(owners.cityOf(tile)).to.equal(first);
     expect(owners.entries()).to.have.length(1);
+  });
+
+  it('should skip a holding registered again, as any registry does, and refuse another for a held tile', (): void => {
+    const owners = new TileOwnerRegistry(),
+      [first, second] = [cityOf({}), cityOf({})],
+      tile = tileAt(0, 0);
+
+    owners.claim(tile, first);
+
+    const [holding] = owners.entries();
+
+    expect(() => owners.register(holding)).not.to.throw();
+    expect(owners.entries()).to.have.length(1);
+    expect(owners.tilesOf(first)).to.eql([tile]);
+    expect(() => owners.register(new TileOwner(tile, second))).to.throw(
+      TypeError
+    );
+    expect(owners.cityOf(tile)).to.equal(first);
   });
 
   it("should release a tile, and all of a city's", (): void => {

@@ -26,6 +26,10 @@ export declare class TileOwnerRegistry extends EntityRegistry<TileOwner> {
   cityOf(tile: Tile): City | null;
   /** The player holding `tile`, through one of their cities, if any does. */
   ownerOf(tile: Tile): Player | null;
+  /**
+   * Each holding, unless it's registered already, which is skipped as any registry skips it. One for a tile another
+   *  holding has already is refused: a tile has one holder.
+   */
   register(...owners: TileOwner[]): void;
   /** `tile` is no longer held, by any city. */
   release(tile: Tile): void;
@@ -34,6 +38,7 @@ export declare class TileOwnerRegistry extends EntityRegistry<TileOwner> {
   /** The tiles `city` holds, in the order it came to hold them. */
   tilesOf(city: City): Tile[];
   unregister(...owners: TileOwner[]): void;
+  private holding;
 }
 /**
  * The player holding `tile`, in whichever game it is held, or `null` where it isn't: in a game without territory,
