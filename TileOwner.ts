@@ -44,8 +44,10 @@ const holders = new WeakMap<Tile, TileOwner>(),
 
 /** Every tile held, by its tile and by its city, so asking who holds a tile is a lookup. */
 export class TileOwnerRegistry extends EntityRegistry<TileOwner> {
-  private _byCity = new Map<City, TileOwner[]>();
-  private _byTile = new Map<Tile, TileOwner>();
+  // A holding's tile and city never change (a tile changing hands is released and claimed again), so nothing needs
+  //  re-filing.
+  private _byCity = this.index((owner: TileOwner): City => owner.city());
+  private _byTile = this.index((owner: TileOwner): Tile => owner.tile());
 
   constructor() {
     super(TileOwner);
@@ -53,9 +55,9 @@ export class TileOwnerRegistry extends EntityRegistry<TileOwner> {
 
   /** `city` holds `tile`, unless another city does already. Returns whether it now does. */
   claim(tile: Tile, city: City): boolean {
-    const existing = this._byTile.get(tile);
+    const existing = this.holding(tile);
 
-    if (existing !== undefined) {
+    if (existing !== null) {
       return existing.city() === city;
     }
 
@@ -66,17 +68,25 @@ export class TileOwnerRegistry extends EntityRegistry<TileOwner> {
 
   /** The city holding `tile`, if any does. */
   cityOf(tile: Tile): City | null {
-    return this._byTile.get(tile)?.city() ?? null;
+    return this.holding(tile)?.city() ?? null;
   }
 
   /** The player holding `tile`, through one of their cities, if any does. */
   ownerOf(tile: Tile): Player | null {
-    return this._byTile.get(tile)?.player() ?? null;
+    return this.holding(tile)?.player() ?? null;
   }
 
+  /**
+   * Each holding, unless it's registered already, which is skipped as any registry skips it. One for a tile another
+   *  holding has already is refused: a tile has one holder.
+   */
   register(...owners: TileOwner[]): void {
     owners.forEach((owner) => {
-      if (this._byTile.has(owner.tile())) {
+      if (this.includes(owner)) {
+        return;
+      }
+
+      if (this.holding(owner.tile()) !== null) {
         throw new TypeError(
           `Tile ${owner.tile().x()}, ${owner.tile().y()} is already held.`
         );
@@ -84,60 +94,47 @@ export class TileOwnerRegistry extends EntityRegistry<TileOwner> {
 
       super.register(owner);
 
-      this._byTile.set(owner.tile(), owner);
       holders.set(owner.tile(), owner);
       registryOfCity.set(owner.city(), this);
-
-      const ofCity = this._byCity.get(owner.city()) ?? [];
-
-      ofCity.push(owner);
-      this._byCity.set(owner.city(), ofCity);
     });
   }
 
   /** `tile` is no longer held, by any city. */
   release(tile: Tile): void {
-    const existing = this._byTile.get(tile);
+    const existing = this.holding(tile);
 
-    if (existing !== undefined) {
+    if (existing !== null) {
       this.unregister(existing);
     }
   }
 
   /** Every tile `city` holds. */
   releaseCity(city: City): void {
-    this.unregister(...(this._byCity.get(city) ?? []));
+    this.unregister(...this._byCity.get(city));
   }
 
   /** The tiles `city` holds, in the order it came to hold them. */
   tilesOf(city: City): Tile[] {
-    return (this._byCity.get(city) ?? []).map((owner) => owner.tile());
+    return this._byCity.get(city).map((owner) => owner.tile());
   }
 
   unregister(...owners: TileOwner[]): void {
     owners.forEach((owner) => {
-      if (this._byTile.get(owner.tile()) !== owner) {
+      if (!this.includes(owner)) {
         return;
       }
 
       super.unregister(owner);
 
-      this._byTile.delete(owner.tile());
-
       if (holders.get(owner.tile()) === owner) {
         holders.delete(owner.tile());
       }
-
-      const ofCity = (this._byCity.get(owner.city()) ?? []).filter(
-        (candidate) => candidate !== owner
-      );
-
-      if (ofCity.length > 0) {
-        this._byCity.set(owner.city(), ofCity);
-      } else {
-        this._byCity.delete(owner.city());
-      }
     });
+  }
+
+  // The holding of `tile`, if it has one.
+  private holding(tile: Tile): TileOwner | null {
+    return this._byTile.get(tile)[0] ?? null;
   }
 }
 
