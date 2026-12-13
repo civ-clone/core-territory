@@ -103,9 +103,15 @@ class TileOwnerRegistry extends EntityRegistry_1.EntityRegistry {
         });
     }
     // The holding of `tile`, if it has one.
+    //  Asked of every tile a sweep looks at, so without copying the index's bucket (`RegistryIndex#get` copies): the
+    //  holding this registry filed for the tile in `holders` is checked as its own, and only a tile another game's
+    //  registry filed there last falls back to the index.
     holding(tile) {
-        var _a;
-        return (_a = this._byTile.get(tile)[0]) !== null && _a !== void 0 ? _a : null;
+        const owner = holders.get(tile);
+        if (owner !== undefined && this.includes(owner)) {
+            return owner;
+        }
+        return this._byTile.has(tile) ? this._byTile.get(tile)[0] : null;
     }
 }
 exports.TileOwnerRegistry = TileOwnerRegistry;
