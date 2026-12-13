@@ -152,6 +152,24 @@ describe('holderOf and heldBy, as a registry changes', (): void => {
     expect(holderOf(a)).to.equal(yours);
   });
 
+  it('should tell the holder from its own registry where another registry holds the same tile', (): void => {
+    const [one, two] = [new TileOwnerRegistry(), new TileOwnerRegistry()],
+      [first, second] = [cityOf({}), cityOf({})],
+      tile = tileAt(0, 0);
+
+    one.claim(tile, first);
+    two.claim(tile, second);
+
+    expect(one.cityOf(tile)).to.equal(first);
+    expect(two.cityOf(tile)).to.equal(second);
+
+    two.release(tile);
+
+    expect(one.cityOf(tile)).to.equal(first);
+    expect(two.cityOf(tile)).to.equal(null);
+    expect(one.claim(tile, second)).to.equal(false);
+  });
+
   it("should answer from each game's own registry", (): void => {
     const [one, two] = [new TileOwnerRegistry(), new TileOwnerRegistry()],
       [mine, yours] = [{}, {}],
