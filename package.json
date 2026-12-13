@@ -1,6 +1,6 @@
 {
   "name": "@civ-clone/core-territory",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Territory for civ-clone: which city, and so which player, holds each tile, saved with the game. A rules package says how cities come to hold tiles and what holding one means; with none, no tile is held and nothing is saved.",
   "main": "index.js",
   "repository": "git@github.com:civ-clone/core-territory.git",
