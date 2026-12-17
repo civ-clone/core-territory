@@ -31,14 +31,18 @@ exports.TileOwner = TileOwner;
 //  only when a plugin that gives cities territory asks for one: in a game without territory these stay empty, and
 //  asking makes nothing a save would record.
 const holders = new WeakMap(), registryOfCity = new WeakMap();
-/** Every tile held, by its tile and by its city, so asking who holds a tile is a lookup. */
+/**
+ * Every tile held, by its tile and by its city, so asking who holds a tile is a lookup. `changed` is told of each tile
+ *  that comes to be held, or no longer is.
+ */
 class TileOwnerRegistry extends EntityRegistry_1.EntityRegistry {
-    constructor() {
+    constructor(changed = () => { }) {
         super(TileOwner);
         // A holding's tile and city never change (a tile changing hands is released and claimed again), so nothing needs
         //  re-filing.
         this._byCity = this.index((owner) => owner.city());
         this._byTile = this.index((owner) => owner.tile());
+        this._changed = changed;
     }
     /** `city` holds `tile`, unless another city does already. Returns whether it now does. */
     claim(tile, city) {
@@ -74,6 +78,7 @@ class TileOwnerRegistry extends EntityRegistry_1.EntityRegistry {
             super.register(owner);
             holders.set(owner.tile(), owner);
             registryOfCity.set(owner.city(), this);
+            this._changed(owner.tile());
         });
     }
     /** `tile` is no longer held, by any city. */
@@ -100,6 +105,7 @@ class TileOwnerRegistry extends EntityRegistry_1.EntityRegistry {
             if (holders.get(owner.tile()) === owner) {
                 holders.delete(owner.tile());
             }
+            this._changed(owner.tile());
         });
     }
     // The holding of `tile`, if it has one.
@@ -131,9 +137,15 @@ const heldBy = (city) => {
     return tiles.length > 0 ? tiles : null;
 };
 exports.heldBy = heldBy;
-/** Who holds each tile, saved with the game. */
+/**
+ * Who holds each tile, saved with the game. The game's engine emits `territory:changed`, with the tile, as each comes to
+ *  be held or no longer is. A city that changes hands takes its tiles with it, which changes none of these: whoever
+ *  makes the rules of territory emits it for them.
+ */
 exports.tileOwners = (0, Extension_1.defineExtension)('core-territory:owners', {
-    create: () => new TileOwnerRegistry(),
+    create: (game) => new TileOwnerRegistry((tile) => {
+        game.engine.emit('territory:changed', tile);
+    }),
     disposition: 'state',
 });
 exports.default = TileOwner;

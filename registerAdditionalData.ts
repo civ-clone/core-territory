@@ -5,8 +5,10 @@ import {
 import AdditionalData from '@civ-clone/core-data-object/AdditionalData';
 import City from '@civ-clone/core-city/City';
 import Game from '@civ-clone/core-game/Game';
+import Player from '@civ-clone/core-player/Player';
+import PlayerTile from '@civ-clone/core-player-world/PlayerTile';
 import { defaultGame } from '@civ-clone/core-game/defaultGame';
-import { tileOwners } from './TileOwner';
+import { holderOf, tileOwners } from './TileOwner';
 
 /** Where a tile is, as a client is sent it. */
 export type TerritoryTile = { x: number; y: number };
@@ -21,12 +23,20 @@ export const territoryOf = (
     .tilesOf(city)
     .map((tile) => ({ x: tile.x(), y: tile.y() }));
 
-/** Each city's territory, as `territory`. */
+/**
+ * Each city's territory, as `territory`; and with each tile a player knows, the player holding it, or `null`, as
+ *  `holder`: so a client can draw the borders of a city its player hasn't seen, without being told of the city.
+ */
 export const getAdditionalData = (
   game: Game = defaultGame
 ): AdditionalData[] => [
   new AdditionalData(City, 'territory', (city: City): TerritoryTile[] =>
     territoryOf(city, game)
+  ),
+  new AdditionalData(
+    PlayerTile,
+    'holder',
+    (playerTile: PlayerTile): Player | null => holderOf(playerTile.tile())
   ),
 ];
 

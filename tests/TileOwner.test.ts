@@ -51,6 +51,29 @@ describe('TileOwnerRegistry', (): void => {
     expect(owners.ownerOf(tile)).to.equal(second);
   });
 
+  it('should have the engine say `territory:changed` of each tile held or no longer held, once', (): void => {
+    const game = new Game(),
+      told: Tile[] = [],
+      owners = game.extension(tileOwners),
+      [first, second] = [cityOf({}), cityOf({})],
+      [a, b] = [tileAt(0, 0), tileAt(1, 0)];
+
+    game.engine.on('territory:changed', (tile: Tile) => told.push(tile));
+
+    owners.claim(a, first);
+    // Held already: nothing changes.
+    owners.claim(a, first);
+    owners.claim(a, second);
+    owners.claim(b, first);
+
+    expect(told).to.eql([a, b]);
+
+    owners.releaseCity(first);
+    owners.release(a);
+
+    expect(told).to.eql([a, b, a, b]);
+  });
+
   it('should leave a tile held by another city as it is', (): void => {
     const owners = new TileOwnerRegistry(),
       [first, second] = [cityOf({}), cityOf({})],
