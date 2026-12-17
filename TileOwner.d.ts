@@ -15,11 +15,15 @@ export declare class TileOwner extends DataObject {
   player(): Player;
   tile(): Tile;
 }
-/** Every tile held, by its tile and by its city, so asking who holds a tile is a lookup. */
+/**
+ * Every tile held, by its tile and by its city, so asking who holds a tile is a lookup. `changed` is told of each tile
+ *  that comes to be held, or no longer is.
+ */
 export declare class TileOwnerRegistry extends EntityRegistry<TileOwner> {
   private _byCity;
   private _byTile;
-  constructor();
+  private _changed;
+  constructor(changed?: (tile: Tile) => void);
   /** `city` holds `tile`, unless another city does already. Returns whether it now does. */
   claim(tile: Tile, city: City): boolean;
   /** The city holding `tile`, if any does. */
@@ -50,6 +54,10 @@ export declare const holderOf: (tile: Tile) => Player | null;
  *  A city in a game with territory always holds its own tile.
  */
 export declare const heldBy: (city: City) => Tile[] | null;
-/** Who holds each tile, saved with the game. */
+/**
+ * Who holds each tile, saved with the game. The game's engine emits `territory:changed`, with the tile, as each comes to
+ *  be held or no longer is. A city that changes hands takes its tiles with it, which changes none of these: whoever
+ *  makes the rules of territory emits it for them.
+ */
 export declare const tileOwners: import('@civ-clone/core-game/Extension').Extension<TileOwnerRegistry>;
 export default TileOwner;

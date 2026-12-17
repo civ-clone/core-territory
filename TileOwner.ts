@@ -42,15 +42,22 @@ export class TileOwner extends DataObject {
 const holders = new WeakMap<Tile, TileOwner>(),
   registryOfCity = new WeakMap<City, TileOwnerRegistry>();
 
-/** Every tile held, by its tile and by its city, so asking who holds a tile is a lookup. */
+/**
+ * Every tile held, by its tile and by its city, so asking who holds a tile is a lookup. `changed` is told of each tile
+ *  that comes to be held, or no longer is.
+ */
 export class TileOwnerRegistry extends EntityRegistry<TileOwner> {
   // A holding's tile and city never change (a tile changing hands is released and claimed again), so nothing needs
   //  re-filing.
   private _byCity = this.index((owner: TileOwner): City => owner.city());
   private _byTile = this.index((owner: TileOwner): Tile => owner.tile());
 
-  constructor() {
+  private _changed: (tile: Tile) => void;
+
+  constructor(changed: (tile: Tile) => void = (): void => {}) {
     super(TileOwner);
+
+    this._changed = changed;
   }
 
   /** `city` holds `tile`, unless another city does already. Returns whether it now does. */
@@ -96,6 +103,8 @@ export class TileOwnerRegistry extends EntityRegistry<TileOwner> {
 
       holders.set(owner.tile(), owner);
       registryOfCity.set(owner.city(), this);
+
+      this._changed(owner.tile());
     });
   }
 
@@ -129,6 +138,8 @@ export class TileOwnerRegistry extends EntityRegistry<TileOwner> {
       if (holders.get(owner.tile()) === owner) {
         holders.delete(owner.tile());
       }
+
+      this._changed(owner.tile());
     });
   }
 
@@ -164,9 +175,16 @@ export const heldBy = (city: City): Tile[] | null => {
   return tiles.length > 0 ? tiles : null;
 };
 
-/** Who holds each tile, saved with the game. */
+/**
+ * Who holds each tile, saved with the game. The game's engine emits `territory:changed`, with the tile, as each comes to
+ *  be held or no longer is. A city that changes hands takes its tiles with it, which changes none of these: whoever
+ *  makes the rules of territory emits it for them.
+ */
 export const tileOwners = defineExtension('core-territory:owners', {
-  create: () => new TileOwnerRegistry(),
+  create: (game) =>
+    new TileOwnerRegistry((tile: Tile): void => {
+      game.engine.emit('territory:changed', tile);
+    }),
   disposition: 'state',
 });
 
